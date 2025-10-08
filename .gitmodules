@@ -1,0 +1,15 @@
+[submodule "lib/abt_ha_mqtt_com"]
+	path = lib/abt_ha_mqtt_com
+	url = https://github.com/Tarnauca/abt_ha_mqtt_com
+[submodule "lib/abt_esp_provisioning"]
+	path = lib/abt_esp_provisioning
+	url = https://github.com/Tarnauca/abt_esp_provisioning
+[submodule "lib/abt_esp_utils"]
+	path = lib/abt_esp_utils
+	url = https://github.com/Tarnauca/abt_esp_utils
+[submodule "lib/abt_ha_discovery"]
+	path = lib/abt_ha_discovery
+	url = https://github.com/Tarnauca/abt_ha_discovery
+[submodule "lib/abt_ora"]
+	path = lib/abt_ora
+	url = https://github.com/Tarnauca/abt_ota
