@@ -11,8 +11,6 @@
 //#define ABT_DEVICE_CONFIGURATION_URL "http://nnn.nnn.nnn.nnn/config";  //web interface for device, with discovery toggle
 #define ABT_DEVICE_SW_VERSION "0.2.1"
 
-
-
 #ifndef ABT_DEVICE_CONFIGURATION_URL
   #define ABT_DEVICE_CONFIGURATION_URL "http://nnn.nnn.nnn.nnn/config";  //web interface for device, with discovery toggle
 #endif
@@ -30,6 +28,9 @@
 #define DEVICE_NAME_PREFIX "ABT HA Device"
 #define DEVICE_ID_PREFIX "abt_device"
 
+#define WATER_PUMP_CTRL_PIN 4
+#define WATER_PUMP_START_LEVEL 25.0f
+#define WATER_PUMP_STOP_LEVEL 10.0f
 
 
 //!!! Define only one board type.
@@ -41,11 +42,7 @@
 //#define ESP8266_DEVKITC_v2  //This board does not support Acceess Point mode, neither with the basic WiFiAP example from ARDUINO. DO NOT USE IT! 
 //#define ESP8266_NODE_MCU_9_6_OLED
 
-#define WATER_LEVEL_PUMP_START_THRESHOLD 10.0f //in cm
-#define WATER_LEVEL_PUMP_STOP_THRESHOLD 5.0f //in cm
-#define WATER_LEVEL_SENSOR_HEIGHT 30.0f //in cm
-
-#define SENS_AND_ACT_USING_WATER_PUMP
+#define WATER_PUMP_CONTROL
 #define SENS_AND_ACT_FREQUENCY_SENSOR
 #define SENS_AND_ACT_ULTRASONIC_DISTANCE
 #define SENS_AND_ACT_USING_DHT22

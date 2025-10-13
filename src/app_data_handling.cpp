@@ -34,13 +34,11 @@ void app_data_handling(){
         mqtt_publish(device_id + "/" + obj_id_relay_switch_1 +"/state", relayCtrl1?"ON":"OFF", true); // You can activate the retain flag by setting the third parameter to true
       }
     }
-
   }
   // save the reading. Next time through the loop, it'll be the lastButtonState:
   btnPreviousState = btnReading;
 }
 
-//Read sensor data and publish it to MQTT broker
 void process_sensor_data(){ 
   sensors_event_t event;
   
@@ -49,14 +47,14 @@ void process_sensor_data(){
     dht.temperature().getEvent(&event);
     if (isnan(event.temperature)) {
       Serial.println(F("Error reading temperature!"));
-      sa_temperature = NAN;
+      temperature = NAN;
     }
     else {
       Serial.print(F("Temperature: "));
-      sa_temperature = event.temperature; 
-      Serial.print(sa_temperature);
+      temperature = event.temperature; 
+      Serial.print(temperature);
       Serial.println(F("°C"));
-      mqtt_publish(device_id + "/" + obj_id_dht22_temp, String(sa_temperature), true); // You can activate the retain flag by setting the third parameter to true
+      mqtt_publish(device_id + "/" + obj_id_dht22_temp, String(temperature), true); // You can activate the retain flag by setting the third parameter to true
     }
 
     
@@ -64,14 +62,14 @@ void process_sensor_data(){
     dht.humidity().getEvent(&event);
     if (isnan(event.relative_humidity)) {
       Serial.println(F("Error reading humidity!"));
-      sa_relative_humidity = NAN;
+      relative_humidity = NAN;
     }
     else {
       Serial.print(F("Humidity: "));
-      sa_relative_humidity = event.relative_humidity;
-      Serial.print(sa_relative_humidity);
+      relative_humidity = event.relative_humidity;
+      Serial.print(relative_humidity);
       Serial.println(F("%"));
-      mqtt_publish(device_id + "/" + obj_id_dht22_humidity, String(sa_relative_humidity), true); // You can activate the retain flag by setting the third parameter to true
+      mqtt_publish(device_id + "/" + obj_id_dht22_humidity, String(relative_humidity), true); // You can activate the retain flag by setting the third parameter to true
     }
 
     //TODO Add the availability periodin message sending in a separate "task" once every 10-15s
@@ -221,33 +219,24 @@ void process_sensor_data(){
     }
 #endif  //SENS_AND_ACT_USING_CCS811    
 
-
 #ifdef SENS_AND_ACT_FREQUENCY_SENSOR
     Serial.println("Reading Frequency Sensor data...");
-    if(read_frequency(sa_frequency) != SENS_AND_ACT_OK){
-      Serial.println("Error reading frequency sensor data!");
-      sa_frequency = NAN;
-    }
-    else {
-      Serial.println("\nFrequency: " + String(sa_frequency) + " Hz");
-      mqtt_publish(device_id + "/" + obj_id_frequency_sensor, String(sa_frequency), true); // You can activate the retain flag by setting the third parameter to true
-    }
+    float frequency = read_frequency();
+    Serial.print("Frequency: ");
+    Serial.print(frequency);
+    Serial.println(" Hz");
+    mqtt_publish(device_id + "/" + obj_id_frequency_sensor, String(frequency), true); // You can activate the retain flag by setting the third parameter to true
 #endif //SENS_AND_ACT_FREQUENCY_SENSOR
-
 
 #ifdef SENS_AND_ACT_ULTRASONIC_DISTANCE
     Serial.println("Reading Ultrasonic Distance Sensor data...");
-    if(read_ultrasonic_distance(sa_distance) != SENS_AND_ACT_OK){
-      Serial.println("Error reading ultrasonic distance sensor data!");
-      sa_distance = NAN;
-    }
-    else {
-      //read_ultrasonic_distance(distance) returns the distance in cm
-      Serial.print("Distance: " + String(sa_distance) + " cm");
-      mqtt_publish(device_id + "/" + obj_id_ultrasonic_distance, String(sa_distance), true); // You can activate the retain flag by setting the third parameter to true
-    }
-  }
+    float distance = read_ultrasonic_distance();
+    Serial.print("Distance: ");
+    Serial.print(distance);
+    Serial.println(" cm");
+    mqtt_publish(device_id + "/" + obj_id_ultrasonic_distance, String(distance), true); // You can activate the retain flag by setting the third parameter to true
 #endif //SENS_AND_ACT_ULTRASONIC_DISTANCE
+}
 
 void process_actuator_data(){
 }

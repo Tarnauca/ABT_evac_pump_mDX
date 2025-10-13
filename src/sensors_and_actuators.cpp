@@ -50,31 +50,8 @@
 
 uint32_t last_sensor_read_time = 0;
 
-float sa_temperature = NAN;
-float sa_relative_humidity = NAN;
-
-#ifdef SENS_AND_ACT_FREQUENCY_SENSOR
-  float sa_frequency = NAN;
-#endif //SENS_AND_ACT_FREQUENCY_SENSOR
-
-#ifdef SENS_AND_ACT_ULTRASONIC_DISTANCE
-  #define SOUND_SPEED 0.034
-  #define CM_TO_INCH 0.393701
-  #define ULTRASONIC_DITANCE_TIMEOUT_US 50000 // Timeout in microseconds (50 ms), aprox 8,5m
-
-  int sa_trigger_pin = 5;
-  int sa_echo_pin = 18;
-  float sa_distance = NAN; //Used for distance sensor
-#endif //SENS_AND_ACT_ULTRASONIC_DISTANCE
-
-#ifdef SENS_AND_ACT_USING_WATER_PUMP
-  float sa_water_level_start_threshold;
-  float sa_water_level_stop_threshold;
-  int sa_water_pump_pin;
-  float sa_water_level_sensor_height;
-  bool sa_water_pumping_started = false;
-  float sa_water_level = NAN;
-#endif //SENS_AND_ACT_USING_WATER_PUMP
+float temperature = NAN;
+float relative_humidity = NAN;
 
 int btnPreviousState;
 int btnConfigurationState;
@@ -339,10 +316,10 @@ int init_actuators(){
     pulse_counter_init(pulse_input_pin, PULSE_COUNTER_UNIT, COUNTER_HIGH_LIMIT, isr_counter_overflow, &counter_of_isr_handle);  // Initializes the Pulse Counter
   } 
 
-  int read_frequency(float& frequency){//compute the frequency of the pulses
+  float read_frequency(){//compute the frequency of the pulses
     if(millis() - last_millis_freq > FREQUENCY_UPDATE_INTERVAL) {
       current_millis_freq = millis(); // Get the current millis value
-      frequency = float(get_extended_pulses_counter()) / (current_millis_freq - last_millis_freq)  * 1000; // Calculate frequency   
+      frequency_measurement = float(get_extended_pulses_counter()) / (current_millis_freq - last_millis_freq)  * 1000; // Calculate frequency   
       pcnt_counter_clear(counter_unit);
       last_millis_freq = current_millis_freq; // Update the last millis value
       
@@ -351,99 +328,99 @@ int init_actuators(){
       portEXIT_CRITICAL_ISR(&counter_mux);
     }
 
-    return SENS_AND_ACT_OK; // Return the frequency value
+    return frequency_measurement; // Return the frequency value
   }
 #endif //SENS_AND_ACT_FREQUENCY_SENSOR
 
 #ifdef SENS_AND_ACT_ULTRASONIC_DISTANCE
-  void init_ultrasonic_distance(int trigger_pin, int echo_pin) {
-    sa_trigger_pin = trigger_pin;
-    sa_echo_pin = echo_pin;  
-    pinMode(sa_trigger_pin, OUTPUT); // Sets the trigPin as an Output
-    pinMode(sa_echo_pin, INPUT); // Sets the echoPin as an Input
-  }
+  #define SOUND_SPEED 0.034
+  #define CM_TO_INCH 0.393701
+  #define ULTRASONIC_DITANCE_TIMEOUT_US 50000 // Timeout in microseconds (50 ms), aprox 8,5m
+  
+  int sa_trigger_pin = 5;
+  int sa_echo_pin = 18;
 
-  int read_ultrasonic_distance(float& distance) {
-    float duration;
-    // Clears the trigPin
-    digitalWrite(sa_trigger_pin, LOW);
-    delayMicroseconds(2);
-    // Sets the trigPin on HIGH state for 10 micro seconds
-    digitalWrite(sa_trigger_pin, HIGH);
-    delayMicroseconds(10);
-    digitalWrite(sa_trigger_pin, LOW);
-    
-    // Reads the echoPin, returns the sound wave travel time in microseconds
-    duration = pulseIn(sa_echo_pin, HIGH, ULTRASONIC_DITANCE_TIMEOUT_US);
-    
-    // Calculate the distance in cm
-    distance = duration * SOUND_SPEED/2;
-    
-    // Convert to inches
-    //distanceInch = distanceCm * CM_TO_INCH;
+  long sa_duration;
+  float sa_distance;
+  
+void init_ultrasonic_distance(int trigger_pin, int echo_pin) {
+  sa_trigger_pin = trigger_pin;
+  sa_echo_pin = echo_pin;  
+  pinMode(sa_trigger_pin, OUTPUT); // Sets the trigPin as an Output
+  pinMode(sa_echo_pin, INPUT); // Sets the echoPin as an Input
+}
 
-    return SENS_AND_ACT_OK; // Return the distance in cm
-  }
+float read_ultrasonic_distance() {
+  // Clears the trigPin
+  digitalWrite(sa_trigger_pin, LOW);
+  delayMicroseconds(2);
+  // Sets the trigPin on HIGH state for 10 micro seconds
+  digitalWrite(sa_trigger_pin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(sa_trigger_pin, LOW);
+  
+  // Reads the echoPin, returns the sound wave travel time in microseconds
+  sa_duration = pulseIn(sa_echo_pin, HIGH, ULTRASONIC_DITANCE_TIMEOUT_US);
+  
+  // Calculate the distance in cm
+  sa_distance = sa_duration * SOUND_SPEED/2;
+  
+  // Convert to inches
+  //distanceInch = distanceCm * CM_TO_INCH;
+
+  return sa_distance; // Return the distance in cm
+}
 #endif //SENS_AND_ACT_ULTRASONIC_DISTANCE
 
+#ifdef WATER_PUMP_CONTROL
 
+  int sa_water_pump_ctrl_pin;
+  float sa_water_pump_start_level;
+  float sa_water_pump_stop_level;
+  int sa_water_pump_active = 1;
 
-#ifdef SENS_AND_ACT_USING_WATER_PUMP
+  int init_water_pump_control(int relay_ctrl_pin, float start_level, float stop_level, bool inverted_logic = false) {
+    sa_water_pump_ctrl_pin = relay_ctrl_pin;
+    sa_water_pump_start_level = start_level;
+    sa_water_pump_stop_level = stop_level;
+    if(inverted_logic) {
+      sa_water_pump_active = 0; // Inverted logic means LOW is active
+    } else {
+      sa_water_pump_active = 1; // Normal logic means HIGH is active
+    }
+    
+    if(start_level > stop_level) {
+      Serial.println("\nError: Water pump start level must be less than stop level.");
+      return SENS_AND_ACT_ERROR;
+    }
 
-int init_water_pump(int water_pump_pin, bool& water_pumping_started, float water_level_start_threshold, float water_level_stop_threshold, float water_level_sensor_height) {
-  sa_water_level_start_threshold = water_level_start_threshold; // Set the start threshold for water level
-  sa_water_level_stop_threshold = water_level_stop_threshold; // Set the stop threshold for water level 
-  sa_water_pump_pin = water_pump_pin; // Set the water pump pin
-  sa_water_level_sensor_height = water_level_sensor_height; // Set the height of the water level sensor
-  // Initialize the water pump pin
-  pinMode(sa_water_pump_pin, OUTPUT); 
-  stop_water_pump(); // Ensure the water pump is initially off
-  water_pumping_started = false;
-  Serial.println("Water pump initialized on pin: " + String(sa_water_pump_pin));
-  // Set the water level thresholds
-  
-  return SENS_AND_ACT_OK; // Return success status
-}
+    pinMode(sa_water_pump_ctrl_pin, OUTPUT);
+    digitalWrite(sa_water_pump_ctrl_pin, !sa_water_pump_active); // Turn off the water pump initially
 
-int determine_water_level(float& water_level, float& distance) {
-  int status;
-  status = read_ultrasonic_distance(distance);
-  Serial.println("\n_________________Distance from ultrasonic sensor: " + String(distance) + " cm");
-  water_level = sa_water_level_sensor_height - distance; // Calculate water level based on sensor height and distance
-  Serial.println("\n_________________Water level: " + String(water_level) + " cm");
-  return status;
-}
-
-
-void start_water_pump() {
-  Serial.println("Starting water pump...");
-  digitalWrite(sa_water_pump_pin, HIGH); // Turn on the pump
-} 
-
-
-void stop_water_pump() {
-  Serial.println("Stopping water pump...");
-  digitalWrite(sa_water_pump_pin, LOW); // Turn off the pump
-}
-
-
-int water_pump_control(float water_level, bool& water_pumping_started) {
-  if (water_level >= sa_water_level_start_threshold) {
-    Serial.println("Water detected. Pumping out the water.");
-    start_water_pump(); // Start the water pump
-    water_pumping_started = true;
-  } else if (water_level <= sa_water_level_stop_threshold) {
-    Serial.println("Water level returned to safe level. Turning off the pump.");
-    stop_water_pump(); // Stop the water pump
-    water_pumping_started = false;
-  }
-  
-  if(water_pumping_started) {
-    Serial.println("######### Water pumping is in progress.");
-  } else {
-    Serial.println("######### Water pumping is stopped.");
+    return SENS_AND_ACT_OK;
   }
 
-  return 0;
-}
-#endif
+  int water_pump_control() {
+    float current_water_level = read_ultrasonic_distance(); // Read the current water level
+    Serial.print("Current water level: ");
+    Serial.print(current_water_level);
+    Serial.println(" cm");
+
+    if(current_water_level >= sa_water_pump_start_level) {
+      Serial.println("Water level is over the start level. Turning on the water pump.");
+      digitalWrite(sa_water_pump_ctrl_pin, sa_water_pump_active); // Turn on the water pump
+    } else if(current_water_level <= sa_water_pump_stop_level) {
+      Serial.println("Water level is bellow stop level. Turning off the water pump.");
+      digitalWrite(sa_water_pump_ctrl_pin, !sa_water_pump_active); // Turn off the water pump
+    }
+    else {
+      Serial.println("Pumping water.");
+    }
+    return SENS_AND_ACT_OK;
+  }
+  
+  int get_water_pump_status() {
+    return digitalRead(sa_water_pump_ctrl_pin) == sa_water_pump_active ? 1 : 0; // Return 1 if the water pump is active, 0 otherwise
+  }
+
+  #endif //WATER_PUMP_CONTROL

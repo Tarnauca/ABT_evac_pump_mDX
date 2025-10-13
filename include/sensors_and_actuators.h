@@ -77,53 +77,19 @@ extern Adafruit_TMP117  tmp117;
   #endif //PULSE_INPUT_PIN                                     // Pulse Input GPIO 4
   #define COUNTER_HIGH_LIMIT      10000                     // Upper count limit 32767
   void init_frequency_measurement(int pulse_input_pin); // Initializes the Pulse Counter
-  int read_frequency(float& frequency);
+  float read_frequency();
 #endif //FREQUENCY_SENSOR
-
-#ifndef WATER_LEVEL_PUMP_START_THRESHOLD
-  #define WATER_LEVEL_PUMP_START_THRESHOLD 10.0f //in cm
-#endif //WATER_LEVEL_PUMP_START_THRESHOLD
-
-#ifndef WATER_LEVEL_PUMP_STOP_THRESHOLD
-  #define WATER_LEVEL_PUMP_STOP_THRESHOLD 5.0f //in cm
-#endif //WATER_LEVEL_PUMP_STOP_THRESHOLD
-
-#ifndef WATER_LEVEL_SENSOR_HEIGHT
-  #define WATER_LEVEL_SENSOR_HEIGHT 30.0f //in cm
-#endif //WATER_LEVEL_SENSOR_HEIGHT
-
 
 #ifdef SENS_AND_ACT_ULTRASONIC_DISTANCE
   void init_ultrasonic_distance(int trigger_pin, int echo_pin);
-  int read_ultrasonic_distance(float& distance);
-  extern float sa_distance; //Used for distance sensor
+  float read_ultrasonic_distance();
 #endif //SENS_AND_ACT_ULTRASONIC_DISTANCE
 
-#ifdef SENS_AND_ACT_FREQUENCY_SENSOR
-  extern float sa_frequency;
-#endif //SENS_AND_ACT_FREQUENCY_SENSOR
-
-
-#ifdef SENS_AND_ACT_USING_WATER_PUMP
-  extern float sa_water_level_start_threshold; // Threshold to start the water pump
-  extern float sa_water_level_stop_threshold; // Threshold to stop the water pump
-  extern int sa_water_pump_pin; // Pin for the water pump control
-  extern float sa_water_level_sensor_height; // Height of the water level sensor in cm
-  extern bool sa_water_pumping_started;
-  extern float sa_water_level; // Current water level in cm
-
-  int init_water_pump(int water_pump_pin, bool& water_pumping_started, float water_level_start_threshold, float water_level_stop_threshold, float water_level_sensor_height);
-  void start_water_pump();
-  void stop_water_pump();
-  int determine_water_level(float& water_level, float& distance);
-  int water_pump_control(float water_level, bool& water_pumping_started);
-#endif //SENS_AND_ACT_USING_WATER_PUMP
 
 extern uint32_t last_sensor_read_time;
 
-extern float sa_temperature;
-extern float sa_relative_humidity;
-
+extern float temperature;
+extern float relative_humidity;
 
 extern int btnPreviousState;
 extern int btnConfigurationState;

@@ -30,9 +30,11 @@ String unique_id_suffix;
 U8G2_SSD1306_128X32_UNIVISION_1_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);   // Adafruit ESP8266/32u4/ARM Boards + FeatherWing OLED
 
 int32_t last_status_update_millis = 0; // Last time the status was updated on the display
-int32_t last_pump_control_millis = 0; // Last time the status was updated on the display
-
 int update_counter = 0; // Counter to show the screen update for test purposes
+
+float frequency = 0.0; // Frequency of the pulses in Hz
+
+float distance = 0.0; // Distance measured by the ultrasonic sensor in cm
 
 //This will be called whenever the web portal is closed and the new parameters are saved
 //The device should recofigure itself with the new parameters (e.g. new MQTT connection, HA registration on the new MQTT connection)
@@ -131,8 +133,6 @@ void setup() {
 
   init_ultrasonic_distance(ULTRASONIC_DISTANCE_TRIGGER_PIN, ULTRASONIC_DISTANCE_ECHO_PIN); // Initializes the Ultrasonic Distance Sensor
 
-  init_water_pump(RELAY_1_CTRL_PIN, sa_water_pumping_started, WATER_LEVEL_PUMP_START_THRESHOLD, WATER_LEVEL_PUMP_STOP_THRESHOLD, WATER_LEVEL_SENSOR_HEIGHT);
-
   Serial.println("\nInit display...");
   u8g2.begin(); 
   Serial.println("Display initialized");
@@ -154,47 +154,26 @@ void setup() {
 void loop() {
 
   if(millis() - last_status_update_millis  > 1000){
-    read_frequency(sa_frequency); //return the last computet frequency value in Hz
-    Serial.println("\nFrequency: " + String(sa_frequency) + " Hz.");    
+    frequency = read_frequency(); //return the last computet frequency value in Hz
+    Serial.println("\nFrequency: " + String(frequency) + " Hz.");    
 
-    /*read_ultrasonic_distance(app_distance);
-    Serial.println("\nDistance: " + String(app_distance) + " cm. Update counter: " + String(update_counter));
-    
-    int status;
-    status = read_water_level(app_water_level, app_distance,  WATER_LEVEL_SENSOR_HEIGHT); // Read the water level from the ultrasonic sensor
-*/
+    distance = read_ultrasonic_distance();
+    Serial.println("\nDistance: " + String(distance) + " cm. Update counter: " + String(update_counter));
+
     last_status_update_millis = millis();
     update_counter++;
   }
-
-
-  if(millis() - last_pump_control_millis > 1000){
-    //Control the water pump based on the water level
-    int status;
-    status = determine_water_level(sa_water_level, sa_distance); // Read the water level from the ultrasonic sensor
-    
-    water_pump_control(sa_water_level, sa_water_pumping_started);
-    last_pump_control_millis = millis();
-  }
-
     
   u8g2.firstPage();
   do {
   //u8g2.setFontMode(1); // Transparent
     u8g2.setFontMode(0); // Non-transparent
-    u8g2.setFont(u8g2_font_ncenB10_tf);
+    u8g2.setFont(u8g2_font_ncenB10_tr);
 
     char text[128];
-
-    String("D=" + String(int(sa_distance)) + " H=" + String(sa_water_level)).toCharArray(text, 128);
-    u8g2.drawStr(0,16, text);
-
-
-    //String(app_water_pumping_started?"ON":"OFF" + String(" F=") + String(int(sa_frequency)) + " " + String(update_counter)).toCharArray(text, 128);
-    String((sa_water_pumping_started?"ON":"OFF") + String(" F=") + String(int(sa_frequency))).toCharArray(text, 128);
+    String("F=" + String(int(frequency)) + " Hz. »" + String(update_counter)).toCharArray(text, 128);
+  
     u8g2.drawStr(0,32, text);
-
-
   } while ( u8g2.nextPage() );
 
   reset_watchdog();
