@@ -27,7 +27,9 @@
 
 String unique_id_suffix;
 
-U8G2_SSD1306_128X32_UNIVISION_1_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);   // Adafruit ESP8266/32u4/ARM Boards + FeatherWing OLED
+//U8G2_SSD1306_128X32_UNIVISION_1_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);   // Adafruit ESP8266/32u4/ARM Boards + FeatherWing OLED
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE);
+
 
 int32_t last_status_update_millis = 0; // Last time the status was updated on the display
 int update_counter = 0; // Counter to show the screen update for test purposes
@@ -163,7 +165,9 @@ void loop() {
     last_status_update_millis = millis();
     update_counter++;
   }
+
     
+
   u8g2.firstPage();
   do {
   //u8g2.setFontMode(1); // Transparent
@@ -171,10 +175,15 @@ void loop() {
     u8g2.setFont(u8g2_font_ncenB10_tr);
 
     char text[128];
-    String("F=" + String(int(frequency)) + " Hz. »" + String(update_counter)).toCharArray(text, 128);
-  
+    String("F=" + String(int(frequency)) + " Hz").toCharArray(text, 128);
+    u8g2.drawStr(0,12, text);
+
+
+    String("# " + String(update_counter)).toCharArray(text, 128);
     u8g2.drawStr(0,32, text);
+
   } while ( u8g2.nextPage() );
+ 
 
   reset_watchdog();
 

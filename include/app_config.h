@@ -35,7 +35,10 @@
 
 //!!! Define only one board type.
 //#define ESP32_C3_SUPERMINI_DEV_BOARD
-#define ESP32_DEVKIIT_V4_CONF1
+
+#define ESP32_30P_EXP_BOARD
+
+//#define ESP32_DEVKIIT_V4_CONF1
 //#define ESP8266_LOLIN_D1_MINI_CONF1
 //#define ESP32_RELAY_AC_X1       //Single relay board. AC powerered (Aliexpress)
 //#define ESP32_RELAY_X2        //Dual relay board. DC powered (Aliexpress)
@@ -74,6 +77,24 @@
   #define ABT_DEVICE_HW_VERSION "1.0.0"
 #endif
 
+
+#ifdef ESP32_30P_EXP_BOARD
+  #define BUTTON_PIN 0
+  #define KEY_1_UP 32
+  #define KEY_2_DOWN 33
+  #define KEY_3_HASH 25
+  #define KEY_4_ASTERISK 26
+  #define RELAY_1_CTRL_PIN 2    //This is also connected to the onboard LED on the ESP8266_LOLIN_D1_MINI board
+  #define LED_PIN RELAY_1_CTRL_PIN ///!!!!! Same pin. 
+  #define INVERTED_LED_LOGIC true //TODO: check on the board if the LED is active LOW or HIGH.
+  #define DHTPIN 27     // Digital pin connected to the DHT sensor
+  #define PULSE_INPUT_PIN 23 //Input pin 
+  #define ABT_DEVICE_MODEL "ESP32_DEVKIIT_V4_CONF1"
+  #define ABT_DEVICE_HW_VERSION "4.0.0"
+  #define ULTRASONIC_DISTANCE_TRIGGER_PIN 5
+  #define ULTRASONIC_DISTANCE_ECHO_PIN 18
+#endif
+
 #ifdef ESP32_DEVKIIT_V4_CONF1
   #define BUTTON_PIN 0
   #define RELAY_1_CTRL_PIN 2    //This is also connected to the onboard LED on the ESP8266_LOLIN_D1_MINI board
@@ -84,7 +105,6 @@
   #define ABT_DEVICE_HW_VERSION "4.0.0"
   #define ULTRASONIC_DISTANCE_TRIGGER_PIN 5
   #define ULTRASONIC_DISTANCE_ECHO_PIN 18
-
 #endif  
 
 #ifdef ESP32_C3_SUPERMINI_DEV_BOARD
